@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dark RPG</title>
+<style>
+body {
+    background:#0f0f0f;
+    color:#e6e6e6;
+    font-family: monospace;
+    margin:0;
+    padding:0;
+}
+
+#game {
+    display:flex;
+    height:100vh;
+}
+
+#left {
+    flex:2;
+    padding:20px;
+    border-right:2px solid #333;
+}
+
+#right {
+    flex:1;
+    padding:20px;
+    background:#151515;
+}
+
+button {
+    background:#222;
+    color:white;
+    border:1px solid #444;
+    padding:10px;
+    margin:5px;
+    cursor:pointer;
+}
+
+button:hover {
+    background:#333;
+}
+
+.log {
+    height:300px;
+    overflow-y:auto;
+    background:#111;
+    padding:10px;
+    border:1px solid #333;
+}
+
+.stat {
+    margin:5px 0;
+}
+
+.enemyBox {
+    border:1px solid #444;
+    padding:10px;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="left">
+<h2>⚔ Dark RPG</h2>
+
+<div id="stats"></div>
+
+<div class="enemyBox">
+<h3>Enemy</h3>
+<div id="enemy"></div>
+</div>
+
+<div>
+<button onclick="attack()">Attack</button>
+<button onclick="heal()">Heal</button>
+<button onclick="fireball()">Fireball</button>
+<button onclick="nextEnemy()">Next Enemy</button>
+</div>
+
+</div>
+
+<div id="right">
+<h3>Inventory</h3>
+<div id="inventory"></div>
+
+<h3>Shop</h3>
+<button onclick="buyPotion()">Buy Potion (10g)</button>
+<button onclick="buySword()">Buy Sword (50g)</button>
+
+<h3>Log</h3>
+<div class="log" id="log"></div>
+</div>
+
+</div>
+
+<script>
+let player = {
+    hp: 100,
+    maxHp: 100,
+    mana: 30,
+    gold: 20,
+    level: 1,
+    xp: 0,
+    atk: 10,
+    items: {
+        potion: 2
+    }
+};
+
+let enemy = generateEnemy();
+
+function log(msg){
+    let div = document.getElementById("log");
+    div.innerHTML += msg + "<br>";
+    div.scrollTop = div.scrollHeight;
+}
+
+function update(){
+    document.getElementById("stats").innerHTML = `
+        <div class="stat">HP: ${player.hp}/${player.maxHp}</div>
+        <div class="stat">Mana: ${player.mana}</div>
+        <div class="stat">Gold: ${player.gold}</div>
+        <div class="stat">Level: ${player.level}</div>
+        <div class="stat">XP: ${player.xp}</div>
+        <div class="stat">ATK: ${player.atk}</div>
+    `;
+
+    document.getElementById("enemy").innerHTML = `
+        <div>Name: ${enemy.name}</div>
+        <div>HP: ${enemy.hp}</div>
+        <div>ATK: ${enemy.atk}</div>
+    `;
+
+    document.getElementById("inventory").innerHTML = `
+        Potion: ${player.items.potion || 0}
+    `;
+}
+
+function generateEnemy(){
+    let lv = player.level;
+    return {
+        name: "Monster Lv " + lv,
+        hp: 50 + lv * 20,
+        atk: 5 + lv * 3
+    };
+}
+
+function enemyTurn(){
+    player.hp -= enemy.atk;
+    log("Enemy hits you for " + enemy.atk);
+
+    if(player.hp <= 0){
+        log("YOU DIED. Restarting...");
+        player.hp = player.maxHp;
+        player.gold = 10;
+    }
+}
+
+function attack(){
+    enemy.hp -= player.atk;
+    log("You attack for " + player.atk);
+
+    if(enemy.hp <= 0){
+        log("Enemy defeated!");
+        gainReward();
+        nextEnemy();
+    } else {
+        enemyTurn();
+    }
+
+    update();
+}
+
+function heal(){
+    if(player.items.potion > 0){
+        player.items.potion--;
+        player.hp += 30;
+        if(player.hp > player.maxHp) player.hp = player.maxHp;
+        log("You used a potion");
+    } else {
+        log("No potions!");
+    }
+    enemyTurn();
+    update();
+}
+
+function fireball(){
+    if(player.mana < 10){
+        log("Not enough mana");
+        return;
+    }
+    player.mana -= 10;
+    enemy.hp -= 25;
+    log("Fireball deals 25 damage");
+
+    if(enemy.hp <= 0){
+        log("Enemy defeated!");
+        gainReward();
+        nextEnemy();
+    } else {
+        enemyTurn();
+    }
+
+    update();
+}
+
+function gainReward(){
+    let gold = 10 + player.level * 5;
+    player.gold += gold;
+    player.xp += 20;
+
+    log("You gained " + gold + " gold");
+
+    if(player.xp >= 100){
+        levelUp();
+    }
+}
+
+function levelUp(){
+    player.level++;
+    player.xp = 0;
+    player.maxHp += 20;
+    player.atk += 5;
+    player.hp = player.maxHp;
+    log("LEVEL UP!");
+}
+
+function nextEnemy(){
+    enemy = generateEnemy();
+    update();
+}
+
+function buyPotion(){
+    if(player.gold >= 10){
+        player.gold -= 10;
+        player.items.potion = (player.items.potion || 0) + 1;
+        log("Bought potion");
+    } else {
+        log("Not enough gold");
+    }
+    update();
+}
+
+function buySword(){
+    if(player.gold >= 50){
+        player.gold -= 50;
+        player.atk += 10;
+        log("Bought sword (+10 ATK)");
+    } else {
+        log("Not enough gold");
+    }
+    update();
+}
+
+update();
+log("Welcome to Dark RPG");
+</script>
+
+</body>
+</html>
